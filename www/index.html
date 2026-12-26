@@ -1,42 +1,556 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1,
-                 viewport-fit=cover">
-  <meta name="theme-color" content="#111827">
-  <title>My App</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: #111827;
-      color: #f9fafb;
-      font-family: system-ui, sans-serif;
-      padding: max(24px, env(safe-area-inset-top))
-               20px
-               max(24px, env(safe-area-inset-bottom));
-    }
-    main { max-width: 480px; margin: 48px auto; }
-    .card {
-      background: #1f2937;
-      border: 1px solid #374151;
-      border-radius: 20px;
-      padding: 24px;
-    }
-    h1 { margin-top: 0; }
-    p { color: #cbd5e1; line-height: 1.6; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101322">
+<title>PulseTrack Pro</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  color-scheme:dark;
+  --bg:#101322;--panel:#191e32;--panel2:#222940;
+  --text:#f2f4ff;--muted:#a6afc9;--line:#303950;
+  --accent:#a69bff;--primary:#6955e8;--green:#50d9ac;
+  --red:#ff8a99;--amber:#ffc36c;--shadow:0 12px 32px #0002;
+  --radius:22px;
+}
+body.light{
+  color-scheme:light;
+  --bg:#f3f5fb;--panel:#fff;--panel2:#eef1fa;
+  --text:#18213b;--muted:#58657e;--line:#dce2ef;
+  --accent:#5946ce;--primary:#604cdb;--green:#087f60;
+  --red:#c4314a;--amber:#a45b08;--shadow:0 8px 24px #23345b0c;
+}
+body{margin:0;background:var(--bg);color:var(--text);
+font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;color:inherit;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+ outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+svg{display:block;width:24px;height:24px;flex-shrink:0}
+button svg{width:20px;height:20px}
+h1,h2,h3,p{margin:0}
+.muted,small{color:var(--muted)}
+.shell{max-width:1440px;margin:auto;display:flex;min-height:100vh}
+.sidebar{width:252px;flex-shrink:0;padding:26px 18px;background:var(--panel);
+ border-right:1px solid var(--line);position:sticky;top:0;height:100vh;
+ display:flex;flex-direction:column;gap:24px}
+.brand{display:flex;align-items:center;gap:12px}
+.brandmark{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#8d78ff,#3d64e8);
+ display:grid;place-items:center;box-shadow:0 6px 20px #6857ff44;color:white}
+.brandmark svg{width:34px;height:34px}
+.brand strong{font-size:20px;letter-spacing:-.8px}
+.brand small{display:block;font-size:11px;letter-spacing:1.8px}
+.nav{display:flex;flex-direction:column;gap:7px}
+.nav button,.toolbtn,.outline{display:flex;align-items:center;gap:10px;
+ border-radius:13px;padding:12px;color:var(--muted);font-weight:650;text-align:left}
+.nav button.active{background:var(--panel2);color:var(--accent)}
+.sidefoot{margin-top:auto;display:grid;gap:6px}
+main{min-width:0;flex:1;padding:30px clamp(18px,3vw,44px) 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.top h1{font-size:clamp(25px,4vw,38px);letter-spacing:-1.5px;line-height:1.2}
+.top p{font-size:13px;color:var(--muted);margin-top:4px}
+.actions{display:flex;align-items:center;gap:8px}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ background:linear-gradient(120deg,#775df3,#5141d3);color:white;border-radius:14px;
+ padding:12px 18px;font-weight:750;box-shadow:0 6px 16px #6955e82b}
+.square{width:44px;height:44px;border:1px solid var(--line);border-radius:14px;
+ display:grid;place-items:center;background:var(--panel)}
+.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:28px;
+ background:linear-gradient(115deg,#29205d,#483a9b 58%,#2453a0);color:#fff;
+ padding:26px;min-height:174px;display:flex;align-items:center;margin-bottom:20px}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;
+ background:radial-gradient(circle at 85% 15%,#a59aff66,transparent 36%)}
+.hero-copy{position:relative;z-index:1;max-width:65%}
+.eyebrow{font-size:11px;letter-spacing:1.6px;font-weight:800;text-transform:uppercase}
+.hero h2{font-size:clamp(23px,3vw,36px);letter-spacing:-1px;line-height:1.15;margin:8px 0}
+.hero p{font-size:13px;color:#e0dfff}
+.hero-art{position:absolute;right:0;top:0;width:38%;height:100%;opacity:.95}
+.hero-art svg{width:100%;height:100%}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.stat{border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);
+ padding:16px;box-shadow:var(--shadow);min-width:0}
+.stat-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;
+ background:var(--panel2);margin-bottom:12px}
+.stat-icon svg{width:21px;height:21px}
+.stat label{font-size:11px;font-weight:750;letter-spacing:.5px;color:var(--muted)}
+.stat b{display:block;font-size:29px;letter-spacing:-1px;line-height:1.25}
+.stat small{font-size:11px}
+.controls{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+.searchrow{display:flex;gap:10px}
+input,select,textarea{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+ border-radius:12px;padding:11px 12px;width:100%;min-width:0}
+.search{flex:1;position:relative}
+.search svg{position:absolute;left:13px;top:13px;width:19px;height:19px;color:var(--muted)}
+.search input{padding-left:40px;background:var(--panel)}
+.searchrow select{width:175px;background:var(--panel)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:3px}
+.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;border:1px solid var(--line);background:var(--panel);
+ border-radius:30px;padding:8px 14px;font-size:13px;color:var(--muted);font-weight:650}
+.chip.active{background:var(--primary);color:white;border-color:transparent}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:10px 0 14px}
+.sectionhead h2{font-size:20px;letter-spacing:-.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+ padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:30px;
+ font-size:12px;font-weight:750;background:var(--panel2)}
+.pill svg{width:15px;height:15px}
+.card h3{font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+.count{font-size:14px;font-weight:800}
+.meta{display:flex;gap:7px;flex-wrap:wrap}
+.tag{background:var(--panel2);color:var(--muted);padding:5px 9px;border-radius:9px;font-size:12px}
+.notes{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:var(--muted)}
+.progress{height:8px;border-radius:20px;background:var(--panel2);overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,#7464f5,#42c6bd);border-radius:20px}
+.card-actions{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;margin-top:auto}
+.card-actions button{background:var(--panel2);border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700}
+.card-actions .done{color:var(--green)}
+.card-actions .del{color:var(--red);margin-left:auto}
+.empty{grid-column:1/-1;text-align:center;border:1px dashed var(--line);background:var(--panel);
+ border-radius:var(--radius);padding:32px 18px}
+.empty svg{width:150px;height:110px;margin:0 auto 14px}
+.empty h3{font-size:21px;margin-bottom:6px}
+.empty p{color:var(--muted);max-width:390px;margin:0 auto 18px}
+.alertbar{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+ padding:13px 15px;display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.alertbar>svg{color:var(--accent)}
+.alertbar div{flex:1}
+.alertbar strong{font-size:14px}
+.alertbar p{font-size:12px;color:var(--muted)}
+.alertbar button{font-size:12px;color:var(--accent);font-weight:750}
+.bottom,.fab,.mobile-tools{display:none}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);
+ border-radius:24px;width:min(500px,calc(100% - 24px));max-height:90dvh;
+ padding:22px;box-shadow:var(--shadow)}
+dialog::backdrop{background:#080b1ab3;backdrop-filter:blur(4px)}
+.dialoghead{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.dialoghead h2{font-size:22px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.full{grid-column:1/-1}
+.field label{font-size:13px;font-weight:700;color:var(--muted)}
+textarea{resize:vertical;min-height:80px}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.presets button{padding:6px 10px;border-radius:9px;background:var(--panel2);font-size:12px}
+.formfoot{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+[hidden]{display:none!important}
+.toast{position:fixed;z-index:100;top:14px;left:50%;transform:translateX(-50%);
+ background:#252c45;color:#fff;border:1px solid #46516d;padding:12px 18px;
+ border-radius:14px;box-shadow:var(--shadow);max-width:90%;font-size:14px}
+@media(max-width:900px){
+ .sidebar{display:none}
+ main{padding:20px 16px calc(145px + env(safe-area-inset-bottom))}
+ .bottom{display:flex;position:fixed;z-index:10;bottom:0;left:0;right:0;
+ background:var(--panel);border-top:1px solid var(--line);
+ padding:7px 4px calc(7px + env(safe-area-inset-bottom));justify-content:space-around}
+ .bottom button{display:flex;flex-direction:column;align-items:center;gap:3px;
+ font-size:11px;color:var(--muted);padding:4px 8px}
+ .bottom button.active{color:var(--accent)}
+ .fab{display:grid;place-items:center;position:fixed;z-index:9;right:18px;
+ bottom:calc(76px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:19px;
+ background:var(--primary);color:white;box-shadow:var(--shadow)}
+ .fab svg{width:26px;height:26px}
+ .mobile-tools{display:grid;gap:8px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .top .primary{display:none}
+ .hero{padding:22px;min-height:155px}
+}
+@media(max-width:480px){
+ .searchrow{flex-direction:column}
+ .searchrow select{width:100%}
+ .stat{padding:13px}
+ .hero-copy{max-width:68%}
+ .hero-art{width:34%}
+ .alertbar{flex-wrap:wrap}
+ .formgrid{grid-template-columns:1fr}
+}
+</style>
 </head>
 <body>
-  <main>
-    <div class="card">
-      <h1>My App</h1>
-      <p>Your Android app is ready. Replace this page
-         with your own HTML, CSS and JavaScript.</p>
-    </div>
-  </main>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
+<defs>
+<symbol id="i-pulse" viewBox="0 0 32 32"><path d="M3 17h7l4-10 5 18 4-8h6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-all" viewBox="0 0 24 24"><path d="M3 3h8v8H3zM14 3h7v8h-7zM3 14h8v7H3zM14 14h7v7h-7z"/></symbol>
+<symbol id="i-emi" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></symbol>
+<symbol id="i-goal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="i-event" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 10h18m-13 5h3"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4zM10 20h4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-backup" viewBox="0 0 24 24"><path d="M4 15v6h16v-6M12 3v12m-5-5 5 5 5-5"/></symbol>
+</defs>
+</svg>
+<div class="shell">
+<aside class="sidebar">
+ <div class="brand"><div class="brandmark" id="brandmark"></div>
+ <div><strong>PulseTrack</strong><small>PERSONAL PRO</small></div></div>
+ <nav class="nav" id="sideNav"></nav>
+ <div class="sidefoot" id="sideTools"></div>
+</aside>
+<main>
+ <header class="top">
+ <div><h1 id="heading">Dashboard</h1><p id="dateLabel"></p></div>
+ <div class="actions">
+ <button class="square" id="themeBtn" title="Switch theme"></button>
+ <button class="primary" id="addBtn"></button>
+ <button class="square" id="toolsBtn" title="Backup and settings">⋮</button>
+ </div></header>
+ <section class="hero">
+ <div class="hero-copy"><div class="eyebrow">PulseTrack Pro</div>
+ <h2>Stay on track.</h2><p>Your bills, goals and deadlines in one place.</p></div>
+ <div class="hero-art">
+ <svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+ <defs><linearGradient id="orb" x2="1" y2="1"><stop stop-color="#d8c8ff"/><stop offset="1" stop-color="#7e6bff"/></linearGradient></defs>
+ <circle cx="105" cy="90" r="76" fill="none" stroke="#ffffff33" stroke-width="1.5"/>
+ <circle cx="105" cy="90" r="59" fill="none" stroke="#ffffff44" stroke-width="2"/>
+ <g transform="rotate(12 105 90)">
+ <rect x="51" y="38" width="106" height="112" rx="23" fill="#1f225e" opacity=".4"/>
+ <rect x="46" y="31" width="106" height="112" rx="23" fill="url(#orb)"/>
+ <rect x="46" y="31" width="106" height="30" rx="16" fill="#ede5ff"/>
+ <path d="M70 25v20m57-20v20" stroke="#a99aff" stroke-width="9" stroke-linecap="round"/>
+ <path d="m70 97 17 17 39-39" fill="none" stroke="#4935ad" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+ </g>
+ <circle cx="28" cy="48" r="5" fill="#d6c8ff"/><circle cx="164" cy="125" r="6" fill="#a6e5ff"/>
+ </svg></div></section>
+ <section class="stats" id="stats"></section>
+ <section class="alertbar">
+ <span id="bellIcon"></span><div><strong>Reminder alerts</strong>
+ <p id="alertStatus">In-app alerts while PulseTrack is open.</p></div>
+ <button id="testBtn">Test alert</button></section>
+ <section class="controls">
+ <div class="searchrow">
+ <div class="search" id="searchBox"><input id="search" placeholder="Search reminders..."></div>
+ <select id="sort" aria-label="Sort reminders">
+ <option value="soon">Soonest first</option><option value="far">Furthest first</option>
+ <option value="amount">Highest amount</option></select>
+ </div>
+ <div class="chips" id="chips"></div>
+ </section>
+ <div class="sectionhead"><h2>Reminder library</h2><small id="count"></small></div>
+ <section class="grid" id="cards"></section>
+</main></div>
+<nav class="bottom" id="bottomNav"></nav>
+<button class="fab" id="fab" aria-label="Add reminder"></button>
+<dialog id="editor">
+ <div class="dialoghead"><h2 id="editHeading">New reminder</h2>
+ <button class="square" id="closeEdit" aria-label="Close"></button></div>
+ <form id="form">
+ <div class="formgrid">
+ <div class="field"><label for="category">Category</label>
+ <select id="category"><option value="emi">EMI / Bill</option>
+ <option value="goal">Goal</option><option value="event">Event</option>
+ <option value="note">Note</option></select></div>
+ <div class="field"><label for="cadence">Frequency</label>
+ <select id="cadence"><option value="once">One-time</option>
+ <option value="daily">Daily</option><option value="weekly">Weekly</option>
+ <option value="monthly">Monthly</option><option value="challenge">N-day challenge</option></select></div>
+ <div class="field full"><label for="title">Title</label>
+ <input id="title" required maxlength="120" placeholder="e.g. Bike EMI"></div>
+ <div class="field full" id="challengeField" hidden>
+ <label for="duration">Challenge duration (days)</label>
+ <input id="duration" type="number" min="1" max="3650" value="30">
+ <div class="presets" id="presets"></div></div>
+ <div class="field"><label for="date">Due date</label><input type="date" id="date" required></div>
+ <div class="field"><label for="time">Alert time</label><input type="time" id="time" value="09:00" required></div>
+ <div class="field" id="amountField"><label for="amount">Amount (₹)</label>
+ <input type="number" id="amount" min="0" step="0.01" placeholder="0"></div>
+ <div class="field"><label for="advance">Advance alert</label>
+ <select id="advance"><option value="0">Due day only</option>
+ <option value="1">1 day before</option><option value="3">3 days before</option>
+ <option value="7">7 days before</option></select></div>
+ <div class="field full"><label for="notes">Notes / action steps</label>
+ <textarea id="notes" maxlength="3000" placeholder="Add details..."></textarea></div>
+ </div>
+ <div class="formfoot"><button type="button" class="outline" id="cancel">Cancel</button>
+ <button class="primary" type="submit">Save reminder</button></div>
+ </form>
+</dialog>
+<dialog id="tools">
+ <div class="dialoghead"><h2>App settings</h2><button class="square" id="closeTools">✕</button></div>
+ <div class="mobile-tools" id="toolList" style="display:grid;gap:8px"></div>
+ <p class="muted" style="font-size:12px;margin-top:14px">Backups contain your reminder data. Keep them private.</p>
+</dialog>
+<input id="importFile" type="file" accept=".json,application/json" hidden>
+<div class="toast" id="toast" hidden role="status"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const icon=(name)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const cats={
+ all:{name:"Overview",short:"All",color:"var(--accent)"},
+ emi:{name:"EMIs & Bills",short:"EMIs",color:"var(--red)"},
+ goal:{name:"Goals",short:"Goals",color:"var(--accent)"},
+ event:{name:"Events",short:"Events",color:"var(--green)"},
+ note:{name:"Notes",short:"Notes",color:"var(--amber)"}
+};
+const KEY="pulsetrack_items_v1",THEME="pulsetrack_theme",FIRED="pulsetrack_fired";
+let items=[],tab="all",freq="all",editing=null,toastTimer;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+function toast(msg){
+ $("toast").textContent=msg;$("toast").hidden=false;
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").hidden=true,3000);
+}
+function iso(d){
+ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function parse(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d,12);}
+function addDays(s,n){const d=parse(s);d.setDate(d.getDate()+n);return iso(d);}
+function days(s){
+ const d=parse(s),t=parse(iso(new Date()));
+ return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-
+ Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))/86400000);
+}
+function validDate(s){return typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(parse(s))===s;}
+function display(s){return parse(s).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});}
+function money(n){return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});}
+function normalize(x){
+ if(!x||typeof x!=="object"||!validDate(x.targetDate)||!String(x.title||"").trim())return null;
+ const category=Object.hasOwn(cats,x.category)&&x.category!=="all"?x.category:"note";
+ const cadence=["once","daily","weekly","monthly","challenge"].includes(x.cadence)?x.cadence:"once";
+ return {id:uid(),title:String(x.title).slice(0,120),category,cadence,
+ targetDate:x.targetDate,startDate:validDate(x.startDate)?x.startDate:iso(new Date()),
+ time:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time)?x.time:"09:00",
+ amount:Math.max(0,Number(x.amount)||0),remindBefore:[0,1,3,7].includes(Number(x.remindBefore))?Number(x.remindBefore):0,
+ totalDays:Math.max(1,Math.min(3650,Number(x.totalDays)||1)),
+ anchorDay:Number(x.anchorDay)||parse(x.targetDate).getDate(),
+ completed:!!x.completed,notes:String(x.notes||"").slice(0,3000)};
+}
+function load(){
+ try{
+ const data=JSON.parse(localStorage.getItem(KEY)||"[]");
+ if(Array.isArray(data))items=data.map(x=>{
+ const n=normalize(x);if(n&&typeof x.id==="string")n.id=x.id;return n;
+ }).filter(Boolean);
+ }catch(e){toast("Could not read saved data.");}
+}
+function persist(){
+ try{localStorage.setItem(KEY,JSON.stringify(items));return true;}
+ catch(e){toast("Storage failed. Export a backup.");return false;}
+}
+function theme(){
+ document.body.classList.toggle("light");
+ try{localStorage.setItem(THEME,document.body.classList.contains("light")?"light":"dark");}catch(e){}
+}
+function nav(){
+ const keys=Object.keys(cats);
+ $("sideNav").innerHTML=keys.map(k=>`<button data-tab="${k}" class="${tab===k?"active":""}">${icon(k)}${cats[k].name}</button>`).join("");
+ $("bottomNav").innerHTML=keys.map(k=>`<button data-tab="${k}" class="${tab===k?"active":""}">${icon(k)}${cats[k].short}</button>`).join("");
+ $("heading").textContent=tab==="all"?"Command Dashboard":cats[tab].name;
+}
+function stats(){
+ const active=items.filter(x=>!x.completed);
+ const emi=active.filter(x=>x.category==="emi");
+ const data=[
+ ["Due in 7 days",active.filter(x=>days(x.targetDate)<=7).length,"Includes overdue","clock","var(--red)"],
+ ["Active EMIs",emi.length,money(emi.reduce((a,x)=>a+x.amount,0))+" due","emi","var(--amber)"],
+ ["Active goals",active.filter(x=>x.category==="goal").length,"Challenges & goals","goal","var(--accent)"],
+ ["Completed",items.filter(x=>x.completed).length,"Finished items","check","var(--green)"]
+ ];
+ $("stats").innerHTML=data.map(([label,val,sub,i,c])=>`<div class="stat">
+ <div class="stat-icon" style="color:${c}">${icon(i)}</div><label>${label.toUpperCase()}</label>
+ <b style="color:${c}">${val}</b><small>${esc(sub)}</small></div>`).join("");
+}
+const frequencies={all:"All frequencies",daily:"Daily",weekly:"Weekly",monthly:"Monthly",challenge:"N-day",once:"One-time"};
+function chips(){
+ $("chips").innerHTML=Object.entries(frequencies).map(([k,v])=>`<button data-freq="${k}" class="chip ${freq===k?"active":""}">${v}</button>`).join("");
+}
+function render(){
+ nav();stats();chips();
+ const q=$("search").value.trim().toLowerCase(),sort=$("sort").value;
+ const list=items.filter(x=>(tab==="all"||x.category===tab)&&(freq==="all"||x.cadence===freq)&&
+ `${x.title} ${x.notes} ${x.category} ${x.cadence}`.toLowerCase().includes(q));
+ list.sort((a,b)=>Number(a.completed)-Number(b.completed)||
+ (sort==="amount"?b.amount-a.amount:sort==="far"?days(b.targetDate)-days(a.targetDate):days(a.targetDate)-days(b.targetDate)));
+ $("count").textContent=`${list.length} items`;
+ if(!list.length){
+ $("cards").innerHTML=`<div class="empty">
+ <svg viewBox="0 0 160 110"><ellipse cx="80" cy="99" rx="54" ry="7" fill="#7866e5" opacity=".16"/>
+ <rect x="38" y="18" width="84" height="74" rx="15" fill="#7662e8"/>
+ <rect x="38" y="18" width="84" height="22" rx="10" fill="#c4baff"/>
+ <path d="M56 11v17m48-17v17" stroke="#9c8bff" stroke-width="7" stroke-linecap="round"/>
+ <path d="m62 64 13 13 25-27" stroke="white" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+ <circle cx="132" cy="30" r="6" fill="#58d9b5"/></svg>
+ <h3>${items.length?"No matching reminders":"Your dashboard is ready"}</h3>
+ <p>${items.length?"Try another filter or create a new reminder.":"Add your first EMI, goal, event or note to start tracking."}</p>
+ <button class="primary" data-action="add">${icon("plus")} Create reminder</button></div>`;
+ return;
+ }
+ $("cards").innerHTML=list.map(x=>{
+ const d=days(x.targetDate),c=cats[x.category];
+ const status=x.completed?"Completed":d<0?`${-d}d overdue`:d===0?"Due today":d===1?"Tomorrow":`${d} days left`;
+ const color=x.completed?"var(--green)":d<=1?"var(--red)":d<=7?"var(--amber)":"var(--green)";
+ const elapsed=Math.max(0,Math.min(x.totalDays,x.totalDays-Math.max(0,d)));
+ const pct=x.completed?100:Math.round(elapsed/x.totalDays*100);
+ const id=esc(x.id);
+ return `<article class="card">
+ <div class="card-top"><span class="pill" style="color:${c.color}">${icon(x.category)}${esc(c.short)}</span>
+ <span class="count" style="color:${color}">${status}</span></div>
+ <h3>${esc(x.title)}</h3>
+ ${x.notes?`<p class="notes">${esc(x.notes)}</p>`:""}
+ <div class="meta"><span class="tag">${display(x.targetDate)}</span>
+ <span class="tag">${esc(x.time)}</span><span class="tag">${esc(frequencies[x.cadence])}</span>
+ ${x.category==="emi"?`<span class="tag">${money(x.amount)}</span>`:""}</div>
+ ${x.cadence==="challenge"?`<small>Time progress · ${pct}%</small><div class="progress"><i style="width:${pct}%"></i></div>`:""}
+ <div class="card-actions">
+ <button class="done" data-action="done" data-id="${id}">${x.completed?"Reopen":["daily","weekly","monthly"].includes(x.cadence)?"Done & next":"Mark done"}</button>
+ <button data-action="edit" data-id="${id}">Edit</button>
+ <button class="del" data-action="delete" data-id="${id}">Delete</button></div></article>`;
+ }).join("");
+}
+function fields(){
+ $("amountField").hidden=$("category").value!=="emi";
+ $("challengeField").hidden=$("cadence").value!=="challenge";
+ $("duration").required=$("cadence").value==="challenge";
+}
+function openEditor(id=null){
+ const x=items.find(i=>i.id===id);
+ editing=x?.id||null;
+ $("form").reset();
+ $("editHeading").textContent=x?"Edit reminder":"New reminder";
+ $("category").value=x?.category||(tab==="all"?"emi":tab);
+ $("cadence").value=x?.cadence||(tab==="goal"?"challenge":tab==="emi"?"monthly":"once");
+ $("title").value=x?.title||"";
+ $("date").value=x?.targetDate||addDays(iso(new Date()),1);
+ $("time").value=x?.time||"09:00";
+ $("amount").value=x?.amount||"";
+ $("advance").value=String(x?.remindBefore??0);
+ $("notes").value=x?.notes||"";
+ $("duration").value=x?.totalDays||30;
+ if(!x&&$("cadence").value==="challenge")setDuration(30);
+ fields();$("editor").showModal();
+}
+function setDuration(n){
+ $("duration").value=n;
+ if(!editing)$("date").value=addDays(iso(new Date()),Math.max(1,Math.min(3650,Number(n)||1)));
+}
+$("form").addEventListener("submit",e=>{
+ e.preventDefault();
+ const old=items.find(x=>x.id===editing);
+ const title=$("title").value.trim();
+ if(!title){toast("Enter a title.");return;}
+ const date=$("date").value,cadence=$("cadence").value;
+ const x={id:old?.id||uid(),title,category:$("category").value,cadence,targetDate:date,
+ time:$("time").value,amount:$("category").value==="emi"?Number($("amount").value)||0:0,
+ remindBefore:Number($("advance").value),notes:$("notes").value.trim(),
+ startDate:old?.startDate||iso(new Date()),totalDays:cadence==="challenge"?Number($("duration").value):Math.max(1,days(date)),
+ anchorDay:old&&old.targetDate===date?old.anchorDay:parse(date).getDate(),completed:old?.completed||false};
+ if(old)items=items.map(i=>i.id===editing?x:i);else items.unshift(x);
+ const ok=persist();$("editor").close();render();if(ok)toast("Reminder saved.");
+});
+function nextCycle(x){
+ if(x.cadence==="daily")x.targetDate=addDays(x.targetDate,1);
+ if(x.cadence==="weekly")x.targetDate=addDays(x.targetDate,7);
+ if(x.cadence==="monthly"){
+ const d=parse(x.targetDate);d.setDate(1);d.setMonth(d.getMonth()+1);
+ const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+ d.setDate(Math.min(x.anchorDay||1,last));x.targetDate=iso(d);
+ }
+}
+function action(a,id){
+ if(a==="add")return openEditor();
+ const x=items.find(i=>i.id===id);if(!x)return;
+ if(a==="edit")return openEditor(id);
+ if(a==="delete"){
+ if(!confirm("Delete this reminder permanently?"))return;
+ items=items.filter(i=>i.id!==id);
+ }else if(a==="done"){
+ if(!x.completed&&["daily","weekly","monthly"].includes(x.cadence)){
+ nextCycle(x);toast("Next cycle: "+display(x.targetDate));
+ }else{x.completed=!x.completed;toast(x.completed?"Completed.":"Reopened.");}
+ }
+ persist();render();
+}
+function checkAlerts(){
+ const now=new Date(),today=iso(now);
+ const hhmm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+ let fired={};
+ try{fired=JSON.parse(localStorage.getItem(FIRED)||"{}")||{};}catch(e){}
+ items.forEach(x=>{
+ if(x.completed||hhmm<x.time)return;
+ const d=days(x.targetDate);
+ if(d!==0&&!(x.remindBefore>0&&d===x.remindBefore))return;
+ const key=`${x.id}_${today}_${x.targetDate}`;
+ if(!fired[key]){fired[key]=today;toast(`${x.title} · ${d===0?"Due today":d+" days left"}`);}
+ });
+ for(const k of Object.keys(fired))if(fired[k]&&fired[k]<addDays(today,-30))delete fired[k];
+ try{localStorage.setItem(FIRED,JSON.stringify(fired));}catch(e){}
+}
+function backup(){
+ const blob=new Blob([JSON.stringify({app:"PulseTrack",version:1,items},null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=`pulsetrack-${iso(new Date())}.json`;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+ toast("Backup export requested.");
+}
+$("importFile").addEventListener("change",async e=>{
+ const f=e.target.files[0];e.target.value="";if(!f)return;
+ try{
+ if(f.size>5000000)throw Error();
+ const raw=JSON.parse(await f.text()),arr=Array.isArray(raw)?raw:raw.items;
+ if(!Array.isArray(arr)||arr.length>10000)throw Error();
+ const restored=arr.map(normalize);
+ if(restored.some(x=>!x))throw Error();
+ if(!confirm(`Replace current reminders with ${restored.length} backup items?`))return;
+ const prev=items;items=restored;
+ if(!persist()){items=prev;return;}
+ $("tools").close();tab="all";freq="all";$("search").value="";render();toast("Backup restored.");
+ }catch(e){toast("Invalid backup file.");}
+});
+function toolButtons(){
+ return `<button class="toolbtn" data-tool="backup">${icon("backup")} Export JSON</button>
+ <button class="toolbtn" data-tool="restore">${icon("backup")} Restore JSON</button>
+ <button class="toolbtn" data-tool="theme">${icon("moon")} Switch theme</button>`;
+}
+function tool(t){
+ if(t==="backup")backup();
+ if(t==="restore")$("importFile").click();
+ if(t==="theme")theme();
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.tab){tab=b.dataset.tab;freq="all";$("search").value="";render();}
+ if(b.dataset.freq){freq=b.dataset.freq;render();}
+ if(b.dataset.action)action(b.dataset.action,b.dataset.id);
+ if(b.dataset.tool)tool(b.dataset.tool);
+});
+$("brandmark").innerHTML=icon("pulse");
+$("bellIcon").innerHTML=icon("bell");
+$("searchBox").insertAdjacentHTML("afterbegin",icon("search"));
+$("themeBtn").innerHTML=icon("moon");
+$("themeBtn").onclick=theme;
+$("addBtn").innerHTML=icon("plus")+" Add new";
+$("addBtn").onclick=()=>openEditor();
+$("fab").innerHTML=icon("plus");$("fab").onclick=()=>openEditor();
+$("closeEdit").innerHTML=icon("close");
+$("closeEdit").onclick=$("cancel").onclick=()=>$("editor").close();
+$("toolsBtn").onclick=()=>$("tools").showModal();
+$("closeTools").onclick=()=>$("tools").close();
+$("sideTools").innerHTML=toolButtons();$("toolList").innerHTML=toolButtons();
+$("category").onchange=fields;
+$("cadence").onchange=()=>{fields();if($("cadence").value==="challenge"&&!editing)setDuration(Number($("duration").value)||30);};
+$("duration").oninput=()=>setDuration(Number($("duration").value)||1);
+$("presets").innerHTML=[7,21,30,75,100].map(n=>`<button type="button" data-days="${n}">${n} days</button>`).join("");
+$("presets").onclick=e=>{const b=e.target.closest("[data-days]");if(b)setDuration(Number(b.dataset.days));};
+$("search").oninput=render;$("sort").onchange=render;
+$("testBtn").onclick=()=>toast("Test alert: in-app reminders are working.");
+function dateLabel(){
+ $("dateLabel").textContent=new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+try{if(localStorage.getItem(THEME)==="light")document.body.classList.add("light");}catch(e){}
+load();dateLabel();render();checkAlerts();
+setInterval(()=>{dateLabel();checkAlerts();render();},30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){dateLabel();checkAlerts();render();}});
+</script>
 </body>
 </html>
