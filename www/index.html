@@ -1,556 +1,811 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101322">
-<title>PulseTrack Pro</title>
+<meta name="theme-color" content="#f5f6fa">
+<title>Document Reader Studio</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+
 <style>
-*{box-sizing:border-box}
 :root{
-  color-scheme:dark;
-  --bg:#101322;--panel:#191e32;--panel2:#222940;
-  --text:#f2f4ff;--muted:#a6afc9;--line:#303950;
-  --accent:#a69bff;--primary:#6955e8;--green:#50d9ac;
-  --red:#ff8a99;--amber:#ffc36c;--shadow:0 12px 32px #0002;
-  --radius:22px;
-}
-body.light{
   color-scheme:light;
-  --bg:#f3f5fb;--panel:#fff;--panel2:#eef1fa;
-  --text:#18213b;--muted:#58657e;--line:#dce2ef;
-  --accent:#5946ce;--primary:#604cdb;--green:#087f60;
-  --red:#c4314a;--amber:#a45b08;--shadow:0 8px 24px #23345b0c;
+  --bg:#f5f6fa;--panel:#fff;--soft:#f0f2f7;--ink:#172036;
+  --muted:#68748a;--line:#e0e5ee;--accent:#5655df;
+  --accent2:#7c3aed;--accentSoft:#eeedff;--shadow:0 8px 28px #1823430b;
+  --green:#13835a;--red:#c63d4b;--orange:#b86b12;
+  --radius:18px;--side:248px;
 }
-body{margin:0;background:var(--bg);color:var(--text);
-font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-button,input,select,textarea{font:inherit}
-button{cursor:pointer;color:inherit;border:0;background:none}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
- outline:2px solid var(--accent);outline-offset:2px}
-button:disabled{opacity:.55;cursor:default}
-svg{display:block;width:24px;height:24px;flex-shrink:0}
-button svg{width:20px;height:20px}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#10131b;--panel:#191e2a;--soft:#242b39;--ink:#edf0f8;
+  --muted:#a5b0c6;--line:#323b4c;--accent:#9290ff;
+  --accent2:#a78bfa;--accentSoft:#302b57;--shadow:0 8px 28px #0003;
+  --green:#5cdaa6;--red:#ff8995;--orange:#f7ba69;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);
+border-radius:12px;padding:10px 14px;min-height:42px}
+button:hover{background:var(--soft)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{
+outline:3px solid var(--accent);outline-offset:2px}
+input,select{background:var(--panel);border:1px solid var(--line);
+border-radius:12px;padding:11px 13px;min-width:0}
 h1,h2,h3,p{margin:0}
-.muted,small{color:var(--muted)}
-.shell{max-width:1440px;margin:auto;display:flex;min-height:100vh}
-.sidebar{width:252px;flex-shrink:0;padding:26px 18px;background:var(--panel);
- border-right:1px solid var(--line);position:sticky;top:0;height:100vh;
- display:flex;flex-direction:column;gap:24px}
-.brand{display:flex;align-items:center;gap:12px}
-.brandmark{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#8d78ff,#3d64e8);
- display:grid;place-items:center;box-shadow:0 6px 20px #6857ff44;color:white}
-.brandmark svg{width:34px;height:34px}
-.brand strong{font-size:20px;letter-spacing:-.8px}
-.brand small{display:block;font-size:11px;letter-spacing:1.8px}
-.nav{display:flex;flex-direction:column;gap:7px}
-.nav button,.toolbtn,.outline{display:flex;align-items:center;gap:10px;
- border-radius:13px;padding:12px;color:var(--muted);font-weight:650;text-align:left}
-.nav button.active{background:var(--panel2);color:var(--accent)}
-.sidefoot{margin-top:auto;display:grid;gap:6px}
-main{min-width:0;flex:1;padding:30px clamp(18px,3vw,44px) 40px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
-.top h1{font-size:clamp(25px,4vw,38px);letter-spacing:-1.5px;line-height:1.2}
-.top p{font-size:13px;color:var(--muted);margin-top:4px}
-.actions{display:flex;align-items:center;gap:8px}
-.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;
- background:linear-gradient(120deg,#775df3,#5141d3);color:white;border-radius:14px;
- padding:12px 18px;font-weight:750;box-shadow:0 6px 16px #6955e82b}
-.square{width:44px;height:44px;border:1px solid var(--line);border-radius:14px;
- display:grid;place-items:center;background:var(--panel)}
-.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:28px;
- background:linear-gradient(115deg,#29205d,#483a9b 58%,#2453a0);color:#fff;
- padding:26px;min-height:174px;display:flex;align-items:center;margin-bottom:20px}
-.hero:before{content:"";position:absolute;inset:0;z-index:-1;
- background:radial-gradient(circle at 85% 15%,#a59aff66,transparent 36%)}
-.hero-copy{position:relative;z-index:1;max-width:65%}
-.eyebrow{font-size:11px;letter-spacing:1.6px;font-weight:800;text-transform:uppercase}
-.hero h2{font-size:clamp(23px,3vw,36px);letter-spacing:-1px;line-height:1.15;margin:8px 0}
-.hero p{font-size:13px;color:#e0dfff}
-.hero-art{position:absolute;right:0;top:0;width:38%;height:100%;opacity:.95}
-.hero-art svg{width:100%;height:100%}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:24px}
-.stat{border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);
- padding:16px;box-shadow:var(--shadow);min-width:0}
-.stat-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;
- background:var(--panel2);margin-bottom:12px}
-.stat-icon svg{width:21px;height:21px}
-.stat label{font-size:11px;font-weight:750;letter-spacing:.5px;color:var(--muted)}
-.stat b{display:block;font-size:29px;letter-spacing:-1px;line-height:1.25}
-.stat small{font-size:11px}
-.controls{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
-.searchrow{display:flex;gap:10px}
-input,select,textarea{background:var(--panel2);color:var(--text);border:1px solid var(--line);
- border-radius:12px;padding:11px 12px;width:100%;min-width:0}
-.search{flex:1;position:relative}
-.search svg{position:absolute;left:13px;top:13px;width:19px;height:19px;color:var(--muted)}
-.search input{padding-left:40px;background:var(--panel)}
-.searchrow select{width:175px;background:var(--panel)}
-.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:3px}
-.chips::-webkit-scrollbar{display:none}
-.chip{white-space:nowrap;border:1px solid var(--line);background:var(--panel);
- border-radius:30px;padding:8px 14px;font-size:13px;color:var(--muted);font-weight:650}
-.chip.active{background:var(--primary);color:white;border-color:transparent}
-.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:10px 0 14px}
-.sectionhead h2{font-size:20px;letter-spacing:-.5px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
- padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
-.card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:30px;
- font-size:12px;font-weight:750;background:var(--panel2)}
-.pill svg{width:15px;height:15px}
-.card h3{font-size:19px;line-height:1.3;overflow-wrap:anywhere}
-.count{font-size:14px;font-weight:800}
-.meta{display:flex;gap:7px;flex-wrap:wrap}
-.tag{background:var(--panel2);color:var(--muted);padding:5px 9px;border-radius:9px;font-size:12px}
-.notes{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:var(--muted)}
-.progress{height:8px;border-radius:20px;background:var(--panel2);overflow:hidden}
-.progress i{display:block;height:100%;background:linear-gradient(90deg,#7464f5,#42c6bd);border-radius:20px}
-.card-actions{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;margin-top:auto}
-.card-actions button{background:var(--panel2);border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700}
-.card-actions .done{color:var(--green)}
-.card-actions .del{color:var(--red);margin-left:auto}
-.empty{grid-column:1/-1;text-align:center;border:1px dashed var(--line);background:var(--panel);
- border-radius:var(--radius);padding:32px 18px}
-.empty svg{width:150px;height:110px;margin:0 auto 14px}
-.empty h3{font-size:21px;margin-bottom:6px}
-.empty p{color:var(--muted);max-width:390px;margin:0 auto 18px}
-.alertbar{background:var(--panel);border:1px solid var(--line);border-radius:16px;
- padding:13px 15px;display:flex;align-items:center;gap:12px;margin-bottom:20px}
-.alertbar>svg{color:var(--accent)}
-.alertbar div{flex:1}
-.alertbar strong{font-size:14px}
-.alertbar p{font-size:12px;color:var(--muted)}
-.alertbar button{font-size:12px;color:var(--accent);font-weight:750}
-.bottom,.fab,.mobile-tools{display:none}
-dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);
- border-radius:24px;width:min(500px,calc(100% - 24px));max-height:90dvh;
- padding:22px;box-shadow:var(--shadow)}
-dialog::backdrop{background:#080b1ab3;backdrop-filter:blur(4px)}
-.dialoghead{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-.dialoghead h2{font-size:22px}
-.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.field{display:flex;flex-direction:column;gap:5px;min-width:0}
-.full{grid-column:1/-1}
-.field label{font-size:13px;font-weight:700;color:var(--muted)}
-textarea{resize:vertical;min-height:80px}
-.presets{display:flex;gap:6px;flex-wrap:wrap}
-.presets button{padding:6px 10px;border-radius:9px;background:var(--panel2);font-size:12px}
-.formfoot{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
-[hidden]{display:none!important}
-.toast{position:fixed;z-index:100;top:14px;left:50%;transform:translateX(-50%);
- background:#252c45;color:#fff;border:1px solid #46516d;padding:12px 18px;
- border-radius:14px;box-shadow:var(--shadow);max-width:90%;font-size:14px}
-@media(max-width:900px){
- .sidebar{display:none}
- main{padding:20px 16px calc(145px + env(safe-area-inset-bottom))}
- .bottom{display:flex;position:fixed;z-index:10;bottom:0;left:0;right:0;
- background:var(--panel);border-top:1px solid var(--line);
- padding:7px 4px calc(7px + env(safe-area-inset-bottom));justify-content:space-around}
- .bottom button{display:flex;flex-direction:column;align-items:center;gap:3px;
- font-size:11px;color:var(--muted);padding:4px 8px}
- .bottom button.active{color:var(--accent)}
- .fab{display:grid;place-items:center;position:fixed;z-index:9;right:18px;
- bottom:calc(76px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:19px;
- background:var(--primary);color:white;box-shadow:var(--shadow)}
- .fab svg{width:26px;height:26px}
- .mobile-tools{display:grid;gap:8px}
- .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
- .top .primary{display:none}
- .hero{padding:22px;min-height:155px}
+h1{font-size:clamp(25px,4vw,36px);letter-spacing:-1.3px;line-height:1.2}
+h2{font-size:21px;letter-spacing:-.5px}
+h3{font-size:16px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.primary{background:var(--accent);border-color:transparent;color:white;font-weight:650}
+[data-theme="dark"] .primary{color:#141329}
+.primary:hover{filter:brightness(.95);background:var(--accent)}
+.danger{color:var(--red)}
+.hidden,[hidden]{display:none!important}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.spacer{flex:1}
+.iconbtn{width:42px;height:42px;padding:0;display:inline-grid;place-items:center}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;
+stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.shell{display:flex;min-height:100vh}
+.sidebar{width:var(--side);flex-shrink:0;background:var(--panel);
+border-right:1px solid var(--line);padding:22px 15px;position:sticky;top:0;
+height:100dvh;display:flex;flex-direction:column;gap:18px;overflow:auto}
+body.compact{--side:76px}
+body.compact .side-label,body.compact .brandtext,body.compact .side-note{display:none}
+.brand{display:flex;align-items:center;gap:11px;padding:5px}
+.logo{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;
+background:linear-gradient(135deg,#4f46e5,#9333ea);color:white}
+.brandtext strong{display:block;font-size:18px;letter-spacing:-.7px}
+.nav{display:flex;flex-direction:column;gap:5px}
+.nav button{border:0;display:flex;align-items:center;gap:12px;text-align:left;
+background:transparent;color:var(--muted);font-weight:550}
+.nav button.active,.bottom button.active{background:var(--accentSoft);color:var(--accent)}
+.side-note{margin-top:auto;padding:13px;background:var(--soft);border-radius:14px}
+.main{min-width:0;flex:1}
+.topbar{height:70px;display:flex;align-items:center;gap:12px;padding:12px 28px;
+border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+.topbar strong{font-size:16px}
+.content{max-width:1450px;margin:auto;padding:28px}
+.hero{border-radius:24px;background:linear-gradient(120deg,#3936a5,#6155df 60%,#8c42d6);
+color:white;padding:clamp(22px,4vw,42px);position:relative;overflow:hidden;
+display:flex;align-items:center;justify-content:space-between;gap:18px}
+.hero:after{content:"";position:absolute;width:240px;height:240px;border-radius:50%;
+border:35px solid #ffffff12;right:-60px;top:-85px;pointer-events:none}
+.hero p{color:#e6e3ff;max-width:540px;margin:10px 0 19px}
+.hero button{background:white;color:#3730a3;border:0;font-weight:650}
+.heroart{width:128px;height:128px;position:relative;flex-shrink:0;
+background:#ffffff17;border:1px solid #ffffff44;border-radius:28px;
+display:grid;place-items:center;transform:rotate(8deg)}
+.heroart svg{width:68px;height:68px;stroke-width:1.2}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+.stat,.panel,.filecard{background:var(--panel);border:1px solid var(--line);
+border-radius:var(--radius);box-shadow:var(--shadow)}
+.stat{padding:17px}
+.stat strong{display:block;font-size:25px;letter-spacing:-.7px;margin-top:4px}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;
+gap:12px;flex-wrap:wrap;margin:22px 0 13px}
+.filters{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.filters input{flex:1;min-width:140px}
+.chips{display:flex;gap:7px;overflow:auto;padding:3px 0 10px;scrollbar-width:thin}
+.chip{border-radius:30px;white-space:nowrap;min-height:35px;padding:6px 14px;font-size:13px}
+.chip.active{background:var(--accentSoft);color:var(--accent);border-color:var(--accent)}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:14px}
+.filecard{padding:16px;display:flex;flex-direction:column;gap:13px;min-width:0}
+.filecard .fname{font-weight:650;overflow-wrap:anywhere;line-height:1.35}
+.filecard .openfile{width:100%;text-align:left;border:0;background:transparent;
+padding:0;display:flex;gap:12px;align-items:center}
+.fileicon{width:46px;height:52px;border-radius:12px;display:grid;place-items:center;
+font-size:12px;font-weight:800;flex-shrink:0;background:var(--soft)}
+.fileicon.pdf{background:#fee2e2;color:#b91c1c}
+.fileicon.doc{background:#dbeafe;color:#1d4ed8}
+.fileicon.sheet{background:#dcfce7;color:#166534}
+.fileicon.ppt{background:#ffedd5;color:#c2410c}
+.fileicon.txt{background:#e9e5ff;color:#6d28d9}
+.badge{font-size:11px;border-radius:20px;padding:4px 9px;background:var(--accentSoft);
+color:var(--accent);font-weight:650;display:inline-flex;align-items:center}
+.empty{padding:35px 20px;text-align:center;border:1px dashed var(--line);
+border-radius:18px;background:var(--panel);grid-column:1/-1}
+.empty svg{width:36px;height:36px;color:var(--muted);margin-bottom:8px}
+.empty p{margin:8px 0 14px}
+.bottom{display:none}
+.readerhead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.readerhead h2{overflow-wrap:anywhere;min-width:0}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px;
+border-bottom:1px solid var(--line);background:var(--panel)}
+.toolbar input[type="search"]{flex:1;min-width:140px}
+.readerbody{min-height:260px;padding:16px;overflow:auto}
+.paper{background:#fff;color:#1c2433;border-radius:8px;box-shadow:0 3px 16px #0002;
+margin:auto;overflow:auto;padding:clamp(15px,4vw,42px);line-height:1.65}
+.paper img{max-width:100%;height:auto}
+.paper table{border-collapse:collapse;max-width:100%}
+.paper td,.paper th{border:1px solid #cbd5e1;padding:8px}
+.paper p{margin:0 0 12px}
+.paper h1,.paper h2,.paper h3{margin:16px 0 8px}
+.paper pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.pdfwrap{position:relative;width:max-content;max-width:none;margin:auto}
+.pdfwrap canvas{display:block;background:white;box-shadow:0 2px 14px #0002}
+.pdftext{position:absolute;inset:0;overflow:hidden;line-height:1;opacity:1}
+.pdftext span{position:absolute;color:transparent;white-space:pre;transform-origin:0 0;
+cursor:text}
+.pdftext .hit{background:#facc1580;color:transparent}
+.tablewrap{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:10px}
+table.data{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.data th,.data td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+padding:9px 11px;text-align:left;white-space:pre-wrap;min-width:85px;max-width:340px;
+overflow-wrap:anywhere}
+.data th{position:sticky;top:0;background:var(--soft);z-index:1;cursor:pointer}
+.data tr:nth-child(even){background:var(--soft)}
+.data .num{font-variant-numeric:tabular-nums;text-align:right}
+.slide{background:white;color:#1d2534;max-width:900px;margin:auto;
+min-height:260px;padding:24px;border-radius:10px;box-shadow:var(--shadow)}
+.slide img{max-width:100%;max-height:380px;object-fit:contain;display:block;margin:12px auto}
+.slide p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.slide p:first-child{font-size:22px;font-weight:700}
+.calc{display:flex;gap:10px;flex-wrap:wrap;padding:12px 0}
+.calc>div{background:var(--soft);padding:10px 14px;border-radius:12px;flex:1;min-width:90px}
+.calc strong{display:block;font-size:18px}
+.dropzone{border:2px dashed var(--line);border-radius:20px;padding:38px 20px;
+background:var(--panel);text-align:center;margin:16px 0}
+.dropzone.over{border-color:var(--accent);background:var(--accentSoft)}
+.dropzone p{margin:8px 0 16px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+z-index:50;background:#20283b;color:white;padding:12px 20px;border-radius:14px;
+box-shadow:var(--shadow);max-width:90vw;text-align:center}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);
+border-radius:20px;width:min(440px,92vw);padding:22px}
+dialog::backdrop{background:#0007}
+dialog p{margin:10px 0 20px}
+.progress{height:4px;background:var(--soft);overflow:hidden}
+.progress:after{content:"";display:block;height:100%;width:35%;background:var(--accent);
+animation:load 1s infinite alternate}
+@keyframes load{to{transform:translateX(190%)}}
+.mobilebrand{display:none}
+@media(max-width:850px){
+  .sidebar{display:none}
+  .topbar{height:60px;padding:9px 15px}
+  .content{padding:16px 14px 95px}
+  .mobilebrand{display:inline}
+  .bottom{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:10;
+  background:var(--panel);border-top:1px solid var(--line);
+  padding:6px 5px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+  .bottom button{display:flex;flex-direction:column;align-items:center;gap:2px;
+  font-size:11px;border:0;background:transparent;padding:6px 10px;min-width:58px}
+  .toast{bottom:85px}
+  .readerbody{padding:10px}
 }
-@media(max-width:480px){
- .searchrow{flex-direction:column}
- .searchrow select{width:100%}
- .stat{padding:13px}
- .hero-copy{max-width:68%}
- .hero-art{width:34%}
- .alertbar{flex-wrap:wrap}
- .formgrid{grid-template-columns:1fr}
+@media(max-width:520px){
+  .heroart{display:none}
+  .hero{padding:23px}
+  .stat{padding:12px 10px}
+  .stat strong{font-size:20px}
+  .stats{gap:8px}
+  .files{grid-template-columns:1fr}
+  .topbar .desktoplabel{display:none}
+  .toolbar{gap:6px;padding:9px}
+  .toolbar button{padding:8px 10px}
 }
 </style>
 </head>
 <body>
+
+<!-- Reusable inline icons -->
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
-<defs>
-<symbol id="i-pulse" viewBox="0 0 32 32"><path d="M3 17h7l4-10 5 18 4-8h6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-<symbol id="i-all" viewBox="0 0 24 24"><path d="M3 3h8v8H3zM14 3h7v8h-7zM3 14h8v7H3zM14 14h7v7h-7z"/></symbol>
-<symbol id="i-emi" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></symbol>
-<symbol id="i-goal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
-<symbol id="i-event" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 10h18m-13 5h3"/></symbol>
-<symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/></symbol>
-<symbol id="i-bell" viewBox="0 0 24 24"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4zM10 20h4"/></symbol>
-<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
-<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v6h5M9 13h7M9 17h7"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 16v5h18v-5"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/></symbol>
-<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></symbol>
-<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
-<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
-<symbol id="i-backup" viewBox="0 0 24 24"><path d="M4 15v6h16v-6M12 3v12m-5-5 5 5 5-5"/></symbol>
-</defs>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m11 5-7 7 7 7M4 12h16"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
 </svg>
+
 <div class="shell">
 <aside class="sidebar">
- <div class="brand"><div class="brandmark" id="brandmark"></div>
- <div><strong>PulseTrack</strong><small>PERSONAL PRO</small></div></div>
- <nav class="nav" id="sideNav"></nav>
- <div class="sidefoot" id="sideTools"></div>
+  <div class="brand">
+    <div class="logo"><svg><use href="#i-file"/></svg></div>
+    <div class="brandtext"><strong>DocStudio</strong><span class="small muted">Document workspace</span></div>
+  </div>
+  <nav class="nav" id="sideNav"></nav>
+  <div class="side-note">
+    <strong class="small">Local workspace</strong>
+    <p class="small muted">Documents stay in this browser's storage.</p>
+  </div>
 </aside>
-<main>
- <header class="top">
- <div><h1 id="heading">Dashboard</h1><p id="dateLabel"></p></div>
- <div class="actions">
- <button class="square" id="themeBtn" title="Switch theme"></button>
- <button class="primary" id="addBtn"></button>
- <button class="square" id="toolsBtn" title="Backup and settings">⋮</button>
- </div></header>
- <section class="hero">
- <div class="hero-copy"><div class="eyebrow">PulseTrack Pro</div>
- <h2>Stay on track.</h2><p>Your bills, goals and deadlines in one place.</p></div>
- <div class="hero-art">
- <svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
- <defs><linearGradient id="orb" x2="1" y2="1"><stop stop-color="#d8c8ff"/><stop offset="1" stop-color="#7e6bff"/></linearGradient></defs>
- <circle cx="105" cy="90" r="76" fill="none" stroke="#ffffff33" stroke-width="1.5"/>
- <circle cx="105" cy="90" r="59" fill="none" stroke="#ffffff44" stroke-width="2"/>
- <g transform="rotate(12 105 90)">
- <rect x="51" y="38" width="106" height="112" rx="23" fill="#1f225e" opacity=".4"/>
- <rect x="46" y="31" width="106" height="112" rx="23" fill="url(#orb)"/>
- <rect x="46" y="31" width="106" height="30" rx="16" fill="#ede5ff"/>
- <path d="M70 25v20m57-20v20" stroke="#a99aff" stroke-width="9" stroke-linecap="round"/>
- <path d="m70 97 17 17 39-39" fill="none" stroke="#4935ad" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
- </g>
- <circle cx="28" cy="48" r="5" fill="#d6c8ff"/><circle cx="164" cy="125" r="6" fill="#a6e5ff"/>
- </svg></div></section>
- <section class="stats" id="stats"></section>
- <section class="alertbar">
- <span id="bellIcon"></span><div><strong>Reminder alerts</strong>
- <p id="alertStatus">In-app alerts while PulseTrack is open.</p></div>
- <button id="testBtn">Test alert</button></section>
- <section class="controls">
- <div class="searchrow">
- <div class="search" id="searchBox"><input id="search" placeholder="Search reminders..."></div>
- <select id="sort" aria-label="Sort reminders">
- <option value="soon">Soonest first</option><option value="far">Furthest first</option>
- <option value="amount">Highest amount</option></select>
- </div>
- <div class="chips" id="chips"></div>
- </section>
- <div class="sectionhead"><h2>Reminder library</h2><small id="count"></small></div>
- <section class="grid" id="cards"></section>
-</main></div>
+
+<main class="main">
+  <header class="topbar">
+    <button class="iconbtn desktoplabel" id="collapse" aria-label="Toggle sidebar">
+      <svg><use href="#i-menu"/></svg>
+    </button>
+    <strong class="mobilebrand">DocStudio</strong>
+    <strong id="topTitle" class="desktoplabel">Workspace</strong>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="themeBtn" aria-label="Toggle theme"></button>
+    <button class="primary row" id="quickUpload">
+      <svg><use href="#i-upload"/></svg> Import
+    </button>
+  </header>
+  <div class="content" id="content"></div>
+</main>
+</div>
 <nav class="bottom" id="bottomNav"></nav>
-<button class="fab" id="fab" aria-label="Add reminder"></button>
-<dialog id="editor">
- <div class="dialoghead"><h2 id="editHeading">New reminder</h2>
- <button class="square" id="closeEdit" aria-label="Close"></button></div>
- <form id="form">
- <div class="formgrid">
- <div class="field"><label for="category">Category</label>
- <select id="category"><option value="emi">EMI / Bill</option>
- <option value="goal">Goal</option><option value="event">Event</option>
- <option value="note">Note</option></select></div>
- <div class="field"><label for="cadence">Frequency</label>
- <select id="cadence"><option value="once">One-time</option>
- <option value="daily">Daily</option><option value="weekly">Weekly</option>
- <option value="monthly">Monthly</option><option value="challenge">N-day challenge</option></select></div>
- <div class="field full"><label for="title">Title</label>
- <input id="title" required maxlength="120" placeholder="e.g. Bike EMI"></div>
- <div class="field full" id="challengeField" hidden>
- <label for="duration">Challenge duration (days)</label>
- <input id="duration" type="number" min="1" max="3650" value="30">
- <div class="presets" id="presets"></div></div>
- <div class="field"><label for="date">Due date</label><input type="date" id="date" required></div>
- <div class="field"><label for="time">Alert time</label><input type="time" id="time" value="09:00" required></div>
- <div class="field" id="amountField"><label for="amount">Amount (₹)</label>
- <input type="number" id="amount" min="0" step="0.01" placeholder="0"></div>
- <div class="field"><label for="advance">Advance alert</label>
- <select id="advance"><option value="0">Due day only</option>
- <option value="1">1 day before</option><option value="3">3 days before</option>
- <option value="7">7 days before</option></select></div>
- <div class="field full"><label for="notes">Notes / action steps</label>
- <textarea id="notes" maxlength="3000" placeholder="Add details..."></textarea></div>
- </div>
- <div class="formfoot"><button type="button" class="outline" id="cancel">Cancel</button>
- <button class="primary" type="submit">Save reminder</button></div>
- </form>
+<input type="file" id="fileInput" multiple hidden
+ accept=".pdf,.docx,.xlsx,.xls,.csv,.tsv,.pptx,.txt,.md,.json,.xml,.log">
+<div id="toast" class="toast" role="status" hidden></div>
+<dialog id="confirmDialog">
+  <h2 id="confirmTitle">Remove document?</h2>
+  <p id="confirmText"></p>
+  <div class="row">
+    <div class="spacer"></div>
+    <button id="cancelDelete">Cancel</button>
+    <button class="danger" id="confirmDelete">Remove</button>
+  </div>
 </dialog>
-<dialog id="tools">
- <div class="dialoghead"><h2>App settings</h2><button class="square" id="closeTools">✕</button></div>
- <div class="mobile-tools" id="toolList" style="display:grid;gap:8px"></div>
- <p class="muted" style="font-size:12px;margin-top:14px">Backups contain your reminder data. Keep them private.</p>
-</dialog>
-<input id="importFile" type="file" accept=".json,application/json" hidden>
-<div class="toast" id="toast" hidden role="status"></div>
+
 <script>
 "use strict";
-const $=id=>document.getElementById(id);
-const icon=(name)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${name}"/></svg>`;
-const cats={
- all:{name:"Overview",short:"All",color:"var(--accent)"},
- emi:{name:"EMIs & Bills",short:"EMIs",color:"var(--red)"},
- goal:{name:"Goals",short:"Goals",color:"var(--accent)"},
- event:{name:"Events",short:"Events",color:"var(--green)"},
- note:{name:"Notes",short:"Notes",color:"var(--amber)"}
+const $ = id => document.getElementById(id);
+const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+const uid = () => globalThis.crypto?.randomUUID?.() ||
+  Date.now().toString(36)+Math.random().toString(36).slice(2);
+const fmtSize = n => n>=1048576?(n/1048576).toFixed(1)+" MB":
+  n>=1024?(n/1024).toFixed(1)+" KB":n+" B";
+const dateText = n => new Date(n).toLocaleDateString(undefined,
+  {day:"numeric",month:"short",year:"numeric"});
+const num = n => Number(n).toLocaleString(undefined,{maximumFractionDigits:4});
+const KEY="docstudio.library.v1", PREF="docstudio.prefs.v1";
+const TYPES={
+  pdf:"pdf",docx:"doc",xlsx:"sheet",xls:"sheet",csv:"sheet",tsv:"sheet",
+  pptx:"ppt",txt:"txt",md:"txt",json:"txt",xml:"txt",log:"txt"
 };
-const KEY="pulsetrack_items_v1",THEME="pulsetrack_theme",FIRED="pulsetrack_fired";
-let items=[],tab="all",freq="all",editing=null,toastTimer;
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
-function toast(msg){
- $("toast").textContent=msg;$("toast").hidden=false;
- clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").hidden=true,3000);
+const labels={pdf:"PDF",doc:"Word",sheet:"Spreadsheet",ppt:"Slides",txt:"Text"};
+const navItems=[
+  ["home","home","Home"],["library","folder","Library"],
+  ["favorites","star","Favorites"],["import","upload","Import"]
+];
+let docs=[],prefs={theme:"light",compact:false};
+let page="home",filter="all",query="",sort="recent",active=null;
+let session=0,reader=null,deleteId=null,toastTimer;
+try{
+  const a=JSON.parse(localStorage.getItem(KEY)||"[]");
+  if(Array.isArray(a))docs=a.filter(d=>d&&d.id&&d.data&&TYPES[d.ext]);
+  prefs={...prefs,...JSON.parse(localStorage.getItem(PREF)||"{}")};
+}catch(e){console.warn(e)}
+function saveDocs(next){
+  try{
+    localStorage.setItem(KEY,JSON.stringify(next));
+    docs=next;return true;
+  }catch(e){
+    toast("Storage full or unavailable. Remove older files and try again.");
+    return false;
+  }
 }
-function iso(d){
- return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+function savePrefs(){
+  try{localStorage.setItem(PREF,JSON.stringify(prefs))}catch(e){}
 }
-function parse(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d,12);}
-function addDays(s,n){const d=parse(s);d.setDate(d.getDate()+n);return iso(d);}
-function days(s){
- const d=parse(s),t=parse(iso(new Date()));
- return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-
- Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))/86400000);
+function toast(message){
+  $("toast").textContent=message;$("toast").hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").hidden=true,3200);
 }
-function validDate(s){return typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(parse(s))===s;}
-function display(s){return parse(s).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});}
-function money(n){return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});}
-function normalize(x){
- if(!x||typeof x!=="object"||!validDate(x.targetDate)||!String(x.title||"").trim())return null;
- const category=Object.hasOwn(cats,x.category)&&x.category!=="all"?x.category:"note";
- const cadence=["once","daily","weekly","monthly","challenge"].includes(x.cadence)?x.cadence:"once";
- return {id:uid(),title:String(x.title).slice(0,120),category,cadence,
- targetDate:x.targetDate,startDate:validDate(x.startDate)?x.startDate:iso(new Date()),
- time:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time)?x.time:"09:00",
- amount:Math.max(0,Number(x.amount)||0),remindBefore:[0,1,3,7].includes(Number(x.remindBefore))?Number(x.remindBefore):0,
- totalDays:Math.max(1,Math.min(3650,Number(x.totalDays)||1)),
- anchorDay:Number(x.anchorDay)||parse(x.targetDate).getDate(),
- completed:!!x.completed,notes:String(x.notes||"").slice(0,3000)};
-}
-function load(){
- try{
- const data=JSON.parse(localStorage.getItem(KEY)||"[]");
- if(Array.isArray(data))items=data.map(x=>{
- const n=normalize(x);if(n&&typeof x.id==="string")n.id=x.id;return n;
- }).filter(Boolean);
- }catch(e){toast("Could not read saved data.");}
-}
-function persist(){
- try{localStorage.setItem(KEY,JSON.stringify(items));return true;}
- catch(e){toast("Storage failed. Export a backup.");return false;}
-}
-function theme(){
- document.body.classList.toggle("light");
- try{localStorage.setItem(THEME,document.body.classList.contains("light")?"light":"dark");}catch(e){}
+function applyTheme(){
+  document.documentElement.dataset.theme=prefs.theme==="dark"?"dark":"light";
+  document.body.classList.toggle("compact",!!prefs.compact);
+  $("themeBtn").innerHTML=icon(prefs.theme==="dark"?"sun":"moon");
 }
 function nav(){
- const keys=Object.keys(cats);
- $("sideNav").innerHTML=keys.map(k=>`<button data-tab="${k}" class="${tab===k?"active":""}">${icon(k)}${cats[k].name}</button>`).join("");
- $("bottomNav").innerHTML=keys.map(k=>`<button data-tab="${k}" class="${tab===k?"active":""}">${icon(k)}${cats[k].short}</button>`).join("");
- $("heading").textContent=tab==="all"?"Command Dashboard":cats[tab].name;
+  const selected=page==="reader"?"library":page;
+  const buttons=navItems.map(([id,ic,label])=>
+    `<button data-nav="${id}" class="${selected===id?"active":""}" title="${label}">
+    ${icon(ic)}<span class="side-label">${label}</span></button>`).join("");
+  $("sideNav").innerHTML=buttons;
+  $("bottomNav").innerHTML=navItems.map(([id,ic,label])=>
+    `<button data-nav="${id}" class="${selected===id?"active":""}">
+    ${icon(ic)}<span>${label}</span></button>`).join("");
+  $("topTitle").textContent=page==="reader"?"Document viewer":"Workspace";
 }
-function stats(){
- const active=items.filter(x=>!x.completed);
- const emi=active.filter(x=>x.category==="emi");
- const data=[
- ["Due in 7 days",active.filter(x=>days(x.targetDate)<=7).length,"Includes overdue","clock","var(--red)"],
- ["Active EMIs",emi.length,money(emi.reduce((a,x)=>a+x.amount,0))+" due","emi","var(--amber)"],
- ["Active goals",active.filter(x=>x.category==="goal").length,"Challenges & goals","goal","var(--accent)"],
- ["Completed",items.filter(x=>x.completed).length,"Finished items","check","var(--green)"]
- ];
- $("stats").innerHTML=data.map(([label,val,sub,i,c])=>`<div class="stat">
- <div class="stat-icon" style="color:${c}">${icon(i)}</div><label>${label.toUpperCase()}</label>
- <b style="color:${c}">${val}</b><small>${esc(sub)}</small></div>`).join("");
+function closeReader(){
+  session++;
+  if(reader?.pdf){
+    try{reader.pdf.destroy()}catch(e){}
+  }
+  if(reader?.renderTask){try{reader.renderTask.cancel()}catch(e){}}
+  reader=null;active=null;
 }
-const frequencies={all:"All frequencies",daily:"Daily",weekly:"Weekly",monthly:"Monthly",challenge:"N-day",once:"One-time"};
-function chips(){
- $("chips").innerHTML=Object.entries(frequencies).map(([k,v])=>`<button data-freq="${k}" class="chip ${freq===k?"active":""}">${v}</button>`).join("");
+function go(p){
+  if(page==="reader")closeReader();
+  page=p;filter="all";query="";sort="recent";
+  renderPage();window.scrollTo({top:0});
 }
-function render(){
- nav();stats();chips();
- const q=$("search").value.trim().toLowerCase(),sort=$("sort").value;
- const list=items.filter(x=>(tab==="all"||x.category===tab)&&(freq==="all"||x.cadence===freq)&&
- `${x.title} ${x.notes} ${x.category} ${x.cadence}`.toLowerCase().includes(q));
- list.sort((a,b)=>Number(a.completed)-Number(b.completed)||
- (sort==="amount"?b.amount-a.amount:sort==="far"?days(b.targetDate)-days(a.targetDate):days(a.targetDate)-days(b.targetDate)));
- $("count").textContent=`${list.length} items`;
- if(!list.length){
- $("cards").innerHTML=`<div class="empty">
- <svg viewBox="0 0 160 110"><ellipse cx="80" cy="99" rx="54" ry="7" fill="#7866e5" opacity=".16"/>
- <rect x="38" y="18" width="84" height="74" rx="15" fill="#7662e8"/>
- <rect x="38" y="18" width="84" height="22" rx="10" fill="#c4baff"/>
- <path d="M56 11v17m48-17v17" stroke="#9c8bff" stroke-width="7" stroke-linecap="round"/>
- <path d="m62 64 13 13 25-27" stroke="white" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
- <circle cx="132" cy="30" r="6" fill="#58d9b5"/></svg>
- <h3>${items.length?"No matching reminders":"Your dashboard is ready"}</h3>
- <p>${items.length?"Try another filter or create a new reminder.":"Add your first EMI, goal, event or note to start tracking."}</p>
- <button class="primary" data-action="add">${icon("plus")} Create reminder</button></div>`;
- return;
- }
- $("cards").innerHTML=list.map(x=>{
- const d=days(x.targetDate),c=cats[x.category];
- const status=x.completed?"Completed":d<0?`${-d}d overdue`:d===0?"Due today":d===1?"Tomorrow":`${d} days left`;
- const color=x.completed?"var(--green)":d<=1?"var(--red)":d<=7?"var(--amber)":"var(--green)";
- const elapsed=Math.max(0,Math.min(x.totalDays,x.totalDays-Math.max(0,d)));
- const pct=x.completed?100:Math.round(elapsed/x.totalDays*100);
- const id=esc(x.id);
- return `<article class="card">
- <div class="card-top"><span class="pill" style="color:${c.color}">${icon(x.category)}${esc(c.short)}</span>
- <span class="count" style="color:${color}">${status}</span></div>
- <h3>${esc(x.title)}</h3>
- ${x.notes?`<p class="notes">${esc(x.notes)}</p>`:""}
- <div class="meta"><span class="tag">${display(x.targetDate)}</span>
- <span class="tag">${esc(x.time)}</span><span class="tag">${esc(frequencies[x.cadence])}</span>
- ${x.category==="emi"?`<span class="tag">${money(x.amount)}</span>`:""}</div>
- ${x.cadence==="challenge"?`<small>Time progress · ${pct}%</small><div class="progress"><i style="width:${pct}%"></i></div>`:""}
- <div class="card-actions">
- <button class="done" data-action="done" data-id="${id}">${x.completed?"Reopen":["daily","weekly","monthly"].includes(x.cadence)?"Done & next":"Mark done"}</button>
- <button data-action="edit" data-id="${id}">Edit</button>
- <button class="del" data-action="delete" data-id="${id}">Delete</button></div></article>`;
- }).join("");
+function renderPage(){
+  nav();
+  if(page==="reader")return;
+  if(page==="import"){
+    $("content").innerHTML=`
+      <h1>Import documents</h1>
+      <p class="muted">Open files from your device and add them to your local library.</p>
+      <div class="dropzone" id="dropzone">
+        ${icon("upload")}<h2>Choose your files</h2>
+        <p class="muted">Drag and drop here, or use the file picker.</p>
+        <button class="primary" data-action="pick">Browse files</button>
+      </div>
+      <div class="panel" style="padding:18px">
+        <h3>Supported formats</h3>
+        <div class="chips">${Object.keys(TYPES).map(x=>`<span class="badge">${x.toUpperCase()}</span>`).join("")}</div>
+        <p class="muted small">Maximum 3 MB per file. Total storage depends on your browser.
+        Password-protected documents and older DOC/PPT formats are not supported.</p>
+      </div>`;
+    setupDrop();return;
+  }
+  const total=docs.reduce((s,d)=>s+d.size,0);
+  const title=page==="home"?"Document workspace":
+    page==="favorites"?"Favorites":"Document library";
+  $("content").innerHTML=`
+    ${page==="home"?`
+      <section class="hero">
+        <div><h1>All your documents, one workspace.</h1>
+        <p>Read PDFs, Word files, spreadsheets and presentations without installing separate apps.</p>
+        <button class="row" data-action="pick">${icon("upload")} Open documents</button></div>
+        <div class="heroart">${icon("file")}</div>
+      </section>`:`<h1>${title}</h1><p class="muted">${
+        page==="favorites"?"Your starred documents.":"Browse and manage your saved documents."
+      }</p>`}
+    <div class="stats">
+      <div class="stat"><span class="small muted">Documents</span><strong>${docs.length}</strong></div>
+      <div class="stat"><span class="small muted">Favorites</span><strong>${docs.filter(d=>d.star).length}</strong></div>
+      <div class="stat"><span class="small muted">File size</span><strong>${fmtSize(total)}</strong></div>
+    </div>
+    <div class="sectionhead"><h2>${page==="home"?"Recent documents":title}</h2>
+    ${page==="home"?`<button data-nav="library">View library</button>`:""}</div>
+    <div class="filters">
+      <input id="librarySearch" type="search" placeholder="Search file names..." value="${esc(query)}">
+      <select id="sortFiles" aria-label="Sort files">
+        <option value="recent">Recent first</option>
+        <option value="name">Name A–Z</option>
+        <option value="size">Largest first</option>
+      </select>
+    </div>
+    <div class="chips" id="typeChips"></div>
+    <div class="files" id="fileList"></div>`;
+  $("sortFiles").value=sort;
+  $("sortFiles").onchange=e=>{sort=e.target.value;renderFiles()};
+  $("librarySearch").oninput=e=>{query=e.target.value;renderFiles()};
+  renderChips();renderFiles();
 }
-function fields(){
- $("amountField").hidden=$("category").value!=="emi";
- $("challengeField").hidden=$("cadence").value!=="challenge";
- $("duration").required=$("cadence").value==="challenge";
+function renderChips(){
+  $("typeChips").innerHTML=[["all","All"],...Object.entries(labels)]
+    .map(([id,label])=>`<button class="chip ${filter===id?"active":""}" data-filter="${id}">${label}</button>`).join("");
 }
-function openEditor(id=null){
- const x=items.find(i=>i.id===id);
- editing=x?.id||null;
- $("form").reset();
- $("editHeading").textContent=x?"Edit reminder":"New reminder";
- $("category").value=x?.category||(tab==="all"?"emi":tab);
- $("cadence").value=x?.cadence||(tab==="goal"?"challenge":tab==="emi"?"monthly":"once");
- $("title").value=x?.title||"";
- $("date").value=x?.targetDate||addDays(iso(new Date()),1);
- $("time").value=x?.time||"09:00";
- $("amount").value=x?.amount||"";
- $("advance").value=String(x?.remindBefore??0);
- $("notes").value=x?.notes||"";
- $("duration").value=x?.totalDays||30;
- if(!x&&$("cadence").value==="challenge")setDuration(30);
- fields();$("editor").showModal();
+function renderFiles(){
+  let list=docs.filter(d=>
+    (page!=="favorites"||d.star)&&(filter==="all"||TYPES[d.ext]===filter)
+    &&d.name.toLowerCase().includes(query.toLowerCase()));
+  list.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):
+    sort==="size"?b.size-a.size:b.last-a.last);
+  $("fileList").innerHTML=list.length?list.map(d=>`
+    <article class="filecard">
+      <button class="openfile" data-open="${d.id}">
+        <span class="fileicon ${TYPES[d.ext]}">${esc(d.ext.toUpperCase())}</span>
+        <span style="min-width:0"><span class="fname">${esc(d.name)}</span>
+        <span class="small muted" style="display:block">${fmtSize(d.size)} · ${dateText(d.last)}</span></span>
+      </button>
+      <div class="row">
+        <span class="badge">${labels[TYPES[d.ext]]}</span><div class="spacer"></div>
+        <button class="iconbtn" data-star="${d.id}" aria-label="Toggle favorite"
+        style="${d.star?"color:var(--accent);background:var(--accentSoft)":""}">${icon("star")}</button>
+        <button class="iconbtn danger" data-delete="${d.id}" aria-label="Remove document">${icon("trash")}</button>
+      </div>
+    </article>`).join(""):`
+    <div class="empty">${icon("folder")}<h3>${query||filter!=="all"?"No matching documents":
+      page==="favorites"?"No favorites yet":"Your library is empty"}</h3>
+      <p class="muted">${page==="favorites"?"Star a document to find it here.":
+      "Import a supported document to get started."}</p>
+      <button data-action="pick">Import files</button></div>`;
 }
-function setDuration(n){
- $("duration").value=n;
- if(!editing)$("date").value=addDays(iso(new Date()),Math.max(1,Math.min(3650,Number(n)||1)));
+function toggleStar(id){
+  const d=docs.find(x=>x.id===id);if(!d)return;
+  if(saveDocs(docs.map(x=>x.id===id?{...x,star:!x.star}:x))){
+    if(page==="reader")updateReaderStar();else renderPage();
+    toast(d.star?"Removed from favorites":"Added to favorites");
+  }
 }
-$("form").addEventListener("submit",e=>{
- e.preventDefault();
- const old=items.find(x=>x.id===editing);
- const title=$("title").value.trim();
- if(!title){toast("Enter a title.");return;}
- const date=$("date").value,cadence=$("cadence").value;
- const x={id:old?.id||uid(),title,category:$("category").value,cadence,targetDate:date,
- time:$("time").value,amount:$("category").value==="emi"?Number($("amount").value)||0:0,
- remindBefore:Number($("advance").value),notes:$("notes").value.trim(),
- startDate:old?.startDate||iso(new Date()),totalDays:cadence==="challenge"?Number($("duration").value):Math.max(1,days(date)),
- anchorDay:old&&old.targetDate===date?old.anchorDay:parse(date).getDate(),completed:old?.completed||false};
- if(old)items=items.map(i=>i.id===editing?x:i);else items.unshift(x);
- const ok=persist();$("editor").close();render();if(ok)toast("Reminder saved.");
-});
-function nextCycle(x){
- if(x.cadence==="daily")x.targetDate=addDays(x.targetDate,1);
- if(x.cadence==="weekly")x.targetDate=addDays(x.targetDate,7);
- if(x.cadence==="monthly"){
- const d=parse(x.targetDate);d.setDate(1);d.setMonth(d.getMonth()+1);
- const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
- d.setDate(Math.min(x.anchorDay||1,last));x.targetDate=iso(d);
- }
+function askDelete(id){
+  const d=docs.find(x=>x.id===id);if(!d)return;
+  deleteId=id;$("confirmText").textContent=`Remove "${d.name}" from this browser's library? The original file on your device will not be deleted.`;
+  $("confirmDialog").showModal();
 }
-function action(a,id){
- if(a==="add")return openEditor();
- const x=items.find(i=>i.id===id);if(!x)return;
- if(a==="edit")return openEditor(id);
- if(a==="delete"){
- if(!confirm("Delete this reminder permanently?"))return;
- items=items.filter(i=>i.id!==id);
- }else if(a==="done"){
- if(!x.completed&&["daily","weekly","monthly"].includes(x.cadence)){
- nextCycle(x);toast("Next cycle: "+display(x.targetDate));
- }else{x.completed=!x.completed;toast(x.completed?"Completed.":"Reopened.");}
- }
- persist();render();
+$("cancelDelete").onclick=()=>$("confirmDialog").close();
+$("confirmDelete").onclick=()=>{
+  const id=deleteId;$("confirmDialog").close();
+  if(saveDocs(docs.filter(d=>d.id!==id))){
+    if(active===id)go("library");else renderPage();
+    toast("Document removed");
+  }
+};
+function toDataURL(file){
+  return new Promise((resolve,reject)=>{
+    const r=new FileReader();r.onload=()=>resolve(r.result);
+    r.onerror=reject;r.readAsDataURL(file);
+  });
 }
-function checkAlerts(){
- const now=new Date(),today=iso(now);
- const hhmm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
- let fired={};
- try{fired=JSON.parse(localStorage.getItem(FIRED)||"{}")||{};}catch(e){}
- items.forEach(x=>{
- if(x.completed||hhmm<x.time)return;
- const d=days(x.targetDate);
- if(d!==0&&!(x.remindBefore>0&&d===x.remindBefore))return;
- const key=`${x.id}_${today}_${x.targetDate}`;
- if(!fired[key]){fired[key]=today;toast(`${x.title} · ${d===0?"Due today":d+" days left"}`);}
- });
- for(const k of Object.keys(fired))if(fired[k]&&fired[k]<addDays(today,-30))delete fired[k];
- try{localStorage.setItem(FIRED,JSON.stringify(fired));}catch(e){}
+function bytesFromURL(url){
+  const s=atob(url.slice(url.indexOf(",")+1));
+  const b=new Uint8Array(s.length);
+  for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
+  return b;
 }
-function backup(){
- const blob=new Blob([JSON.stringify({app:"PulseTrack",version:1,items},null,2)],{type:"application/json"});
- const url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download=`pulsetrack-${iso(new Date())}.json`;
- document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
- toast("Backup export requested.");
+async function importFiles(files){
+  const imported=[];let failed=0;
+  for(const file of Array.from(files)){
+    const ext=file.name.split(".").pop().toLowerCase();
+    if(!TYPES[ext]||file.size>3*1024*1024||file.size===0){failed++;continue}
+    try{
+      const data=await toDataURL(file);
+      const d={id:uid(),name:file.name,ext,size:file.size,data,
+        created:Date.now(),last:Date.now(),star:false};
+      if(saveDocs([d,...docs]))imported.push(d.id);else failed++;
+    }catch(e){failed++}
+  }
+  $("fileInput").value="";
+  if(imported.length){
+    go("library");
+    toast(`${imported.length} imported${failed?`, ${failed} skipped`:""}`);
+    if(imported.length===1)openDoc(imported[0]);
+  }else toast("No files imported. Check format, size and storage.");
 }
-$("importFile").addEventListener("change",async e=>{
- const f=e.target.files[0];e.target.value="";if(!f)return;
- try{
- if(f.size>5000000)throw Error();
- const raw=JSON.parse(await f.text()),arr=Array.isArray(raw)?raw:raw.items;
- if(!Array.isArray(arr)||arr.length>10000)throw Error();
- const restored=arr.map(normalize);
- if(restored.some(x=>!x))throw Error();
- if(!confirm(`Replace current reminders with ${restored.length} backup items?`))return;
- const prev=items;items=restored;
- if(!persist()){items=prev;return;}
- $("tools").close();tab="all";freq="all";$("search").value="";render();toast("Backup restored.");
- }catch(e){toast("Invalid backup file.");}
-});
-function toolButtons(){
- return `<button class="toolbtn" data-tool="backup">${icon("backup")} Export JSON</button>
- <button class="toolbtn" data-tool="restore">${icon("backup")} Restore JSON</button>
- <button class="toolbtn" data-tool="theme">${icon("moon")} Switch theme</button>`;
+$("fileInput").onchange=e=>importFiles(e.target.files);
+function setupDrop(){
+  const el=$("dropzone");if(!el)return;
+  el.ondragover=e=>{e.preventDefault();el.classList.add("over")};
+  el.ondragleave=()=>el.classList.remove("over");
+  el.ondrop=e=>{e.preventDefault();el.classList.remove("over");importFiles(e.dataTransfer.files)};
 }
-function tool(t){
- if(t==="backup")backup();
- if(t==="restore")$("importFile").click();
- if(t==="theme")theme();
+function requireLib(name){
+  if(!window[name])throw Error(`${name} could not load. Check your internet connection.`);
+  return window[name];
+}
+if(window.pdfjsLib){
+  pdfjsLib.GlobalWorkerOptions.workerSrc=
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+function safeHTML(html){
+  return requireLib("DOMPurify").sanitize(html,{
+    USE_PROFILES:{html:true},
+    FORBID_TAGS:["style","iframe","form","input","button","svg","math"],
+    FORBID_ATTR:["style","srcset","id","name"]
+  });
+}
+function updateReaderStar(){
+  const d=docs.find(x=>x.id===active);
+  if($("readerStar"))$("readerStar").style.color=d?.star?"var(--accent)":"var(--muted)";
+}
+async function openDoc(id){
+  const d=docs.find(x=>x.id===id);if(!d)return;
+  closeReader();const token=session;
+  active=id;page="reader";
+  reader={type:TYPES[d.ext],page:1,total:1,zoom:1,search:"",
+    sheet:0,offset:0,sortCol:-1,asc:true,calcCol:0};
+  const r=reader;
+  saveDocs(docs.map(x=>x.id===id?{...x,last:Date.now()}:x));
+  nav();window.scrollTo({top:0});
+  $("content").innerHTML=`
+    <div class="readerhead">
+      <button class="iconbtn" data-nav="library" aria-label="Back">${icon("back")}</button>
+      <div style="flex:1;min-width:0"><h2>${esc(d.name)}</h2>
+      <span class="small muted">${labels[r.type]} · ${fmtSize(d.size)}</span></div>
+      <button class="iconbtn" id="readerStar" data-star="${id}" aria-label="Favorite">${icon("star")}</button>
+    </div>
+    <section class="panel" style="overflow:hidden">
+      <div id="readerTools" class="toolbar"></div>
+      <div id="readerProgress" class="progress"></div>
+      <div class="readerbody" id="readerBody">Loading document...</div>
+    </section>`;
+  updateReaderStar();
+  try{
+    const bytes=bytesFromURL(d.data);
+    if(r.type==="pdf"){
+      const lib=requireLib("pdfjsLib");
+      const task=lib.getDocument({data:bytes});
+      r.loadingTask=task;
+      const pdf=await task.promise;
+      if(token!==session){pdf.destroy();return}
+      r.pdf=pdf;r.total=pdf.numPages;
+    }else if(r.type==="sheet"){
+      const lib=requireLib("XLSX");
+      r.book=lib.read(bytes,{type:"array",cellDates:false});
+      r.sheetNames=r.book.SheetNames;
+      loadSheet(r,0);
+    }else if(r.type==="doc"){
+      const lib=requireLib("mammoth");
+      const result=await lib.convertToHtml({arrayBuffer:bytes.buffer});
+      if(token!==session)return;
+      r.html=safeHTML(result.value);
+    }else if(r.type==="ppt"){
+      r.slides=await readSlides(bytes);
+      r.total=r.slides.length;
+      if(!r.total)throw Error("No slides found.");
+    }else{
+      r.text=new TextDecoder().decode(bytes);
+    }
+    if(token!==session)return;
+    $("readerProgress").hidden=true;
+    renderReader();
+  }catch(e){
+    if(token!==session)return;
+    $("readerProgress").hidden=true;
+    $("readerBody").innerHTML=`<div class="empty"><h3>Unable to open document</h3>
+      <p class="muted">${esc(e.message||e)}</p>
+      <button data-nav="import">Back to import</button></div>`;
+  }
+}
+function loadSheet(r,index){
+  r.sheet=index;r.offset=0;r.sortCol=-1;r.asc=true;r.calcCol=0;r.search="";
+  const sheet=r.book.Sheets[r.sheetNames[index]];
+  const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:true,blankrows:false});
+  r.headers=(rows.shift()||[]).map((x,i)=>String(x||`Column ${i+1}`));
+  r.rows=rows;
+  const width=rows.reduce((n,row)=>Math.max(n,row.length),r.headers.length);
+  if(width>300)throw Error("This sheet exceeds the 300-column viewer limit.");
+  while(r.headers.length<width)r.headers.push(`Column ${r.headers.length+1}`);
+}
+async function readSlides(bytes){
+  const zip=await requireLib("JSZip").loadAsync(bytes);
+  const parser=new DOMParser();
+  const xml=async path=>{
+    const f=zip.file(path);if(!f)return null;
+    return parser.parseFromString(await f.async("string"),"application/xml");
+  };
+  const nodes=(doc,tag)=>doc?Array.from(doc.getElementsByTagNameNS("*",tag)):[];
+  const pres=await xml("ppt/presentation.xml");
+  const rels=await xml("ppt/_rels/presentation.xml.rels");
+  const relMap={};
+  nodes(rels,"Relationship").forEach(n=>relMap[n.getAttribute("Id")]=n.getAttribute("Target"));
+  const normalize=(base,target)=>{
+    if(!target)return "";
+    if(target.startsWith("/"))return target.slice(1);
+    const parts=base.split("/").filter(Boolean);
+    for(const p of target.split("/")){
+      if(p==="..")parts.pop();else if(p!==".")parts.push(p);
+    }
+    return parts.join("/");
+  };
+  const slidePaths=nodes(pres,"sldId").map(n=>{
+    const id=n.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
+    return normalize("ppt",relMap[id]);
+  }).filter(Boolean);
+  if(!slidePaths.length){
+    Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n))
+      .sort((a,b)=>Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]))
+      .forEach(n=>slidePaths.push(n));
+  }
+  const slides=[];
+  for(const path of slidePaths){
+    const doc=await xml(path);
+    const paragraphs=nodes(doc,"p").map(p=>nodes(p,"t").map(t=>t.textContent).join("")).filter(Boolean);
+    const base=path.slice(0,path.lastIndexOf("/"));
+    const filename=path.split("/").pop();
+    const rel=await xml(base+"/_rels/"+filename+".rels");
+    const map={};
+    nodes(rel,"Relationship").forEach(n=>{
+      if(n.getAttribute("TargetMode")!=="External")
+        map[n.getAttribute("Id")]=normalize(base,n.getAttribute("Target"));
+    });
+    const images=[];
+    for(const blip of nodes(doc,"blip")){
+      const id=blip.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","embed");
+      const target=map[id],ext=target?.split(".").pop().toLowerCase();
+      const mime={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp"}[ext];
+      if(mime&&zip.file(target)){
+        const b64=await zip.file(target).async("base64");
+        images.push(`data:${mime};base64,${b64}`);
+      }
+    }
+    slides.push({paragraphs,images});
+  }
+  return slides;
+}
+function renderReader(){
+  const r=reader;if(!r)return;
+  const tools=$("readerTools");
+  if(r.type==="pdf"||r.type==="ppt"){
+    tools.innerHTML=`
+      <button data-action="prev" ${r.page<=1?"disabled":""}>‹</button>
+      <span class="small">${r.type==="pdf"?"Page":"Slide"} ${r.page} / ${r.total}</span>
+      <button data-action="next" ${r.page>=r.total?"disabled":""}>›</button>
+      ${r.type==="pdf"?`
+      <button data-action="minus">−</button><span class="small">${Math.round(r.zoom*100)}%</span>
+      <button data-action="plus">+</button><button data-action="fit">Fit</button>
+      <input type="search" id="readerSearch" placeholder="Find on page..." value="${esc(r.search)}">`:""}`;
+    if(r.type==="pdf"){
+      $("readerSearch").oninput=e=>{r.search=e.target.value;highlightPDF()};
+      renderPDF();
+    }else{
+      const s=r.slides[r.page-1];
+      $("readerBody").innerHTML=`<div class="slide">${s.paragraphs.map(t=>`<p>${esc(t)}</p>`).join("")}
+        ${s.images.map(src=>`<img src="${src}" alt="Embedded slide image">`).join("")}
+        ${!s.paragraphs.length&&!s.images.length?"<p>Empty or unsupported slide content.</p>":""}</div>`;
+    }
+  }else if(r.type==="sheet"){
+    tools.innerHTML=`
+      <select id="sheetSelect" aria-label="Select sheet">${r.sheetNames.map((n,i)=>
+        `<option value="${i}" ${i===r.sheet?"selected":""}>${esc(n)}</option>`).join("")}</select>
+      <input id="readerSearch" type="search" placeholder="Search rows..." value="${esc(r.search)}">`;
+    $("sheetSelect").onchange=e=>{
+      try{loadSheet(r,Number(e.target.value));renderReader()}catch(err){toast(err.message)}
+    };
+    $("readerSearch").oninput=e=>{r.search=e.target.value;r.offset=0;renderTable()};
+    renderTable();
+  }else{
+    tools.innerHTML=`<span class="badge">Read only</span>
+      <button data-action="textminus">A−</button><button data-action="textplus">A+</button>`;
+    r.fontSize=r.fontSize||16;
+    $("readerBody").innerHTML=`<article class="paper" id="textPaper" style="font-size:${r.fontSize}px">
+      ${r.type==="doc"?r.html:`<pre>${esc(r.text)}</pre>`}</article>`;
+  }
+}
+let pdfRenderId=0;
+async function renderPDF(){
+  const r=reader;if(!r?.pdf)return;
+  const id=++pdfRenderId;
+  if(r.renderTask){try{r.renderTask.cancel()}catch(e){}}
+  const body=$("readerBody");body.innerHTML="Rendering page...";
+  try{
+    const p=await r.pdf.getPage(r.page);
+    if(id!==pdfRenderId||reader!==r)return;
+    const base=p.getViewport({scale:1});
+    const available=Math.max(200,body.clientWidth-24);
+    const scale=Math.min(1.5,available/base.width)*r.zoom;
+    const vp=p.getViewport({scale});
+    const ratio=Math.min(window.devicePixelRatio||1,2);
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.ceil(vp.width*ratio);canvas.height=Math.ceil(vp.height*ratio);
+    canvas.style.width=vp.width+"px";canvas.style.height=vp.height+"px";
+    const wrap=document.createElement("div");wrap.className="pdfwrap";
+    wrap.style.width=vp.width+"px";wrap.style.height=vp.height+"px";
+    const layer=document.createElement("div");layer.className="pdftext";
+    wrap.append(canvas,layer);body.replaceChildren(wrap);
+    r.renderTask=p.render({canvasContext:canvas.getContext("2d"),viewport:vp,
+      transform:ratio===1?null:[ratio,0,0,ratio,0,0]});
+    await r.renderTask.promise;
+    const tc=await p.getTextContent();
+    if(id!==pdfRenderId||reader!==r)return;
+    for(const item of tc.items){
+      if(!item.str)continue;
+      const t=pdfjsLib.Util.transform(vp.transform,item.transform);
+      const height=Math.hypot(t[2],t[3]);
+      const span=document.createElement("span");
+      span.textContent=item.str;
+      span.style.left=t[4]+"px";span.style.top=(t[5]-height)+"px";
+      span.style.fontSize=height+"px";
+      span.style.fontFamily="sans-serif";
+      layer.append(span);
+      const width=span.getBoundingClientRect().width;
+      const angle=Math.atan2(t[1],t[0]);
+      span.style.transform=`rotate(${angle}rad) scaleX(${width?item.width*scale/width:1})`;
+    }
+    highlightPDF();
+  }catch(e){
+    if(e.name!=="RenderingCancelledException"&&reader===r)
+      body.textContent="Page could not be rendered: "+e.message;
+  }
+}
+function highlightPDF(){
+  const q=(reader?.search||"").trim().toLowerCase();let hits=0;
+  document.querySelectorAll(".pdftext span").forEach(el=>{
+    const hit=!!q&&el.textContent.toLowerCase().includes(q);
+    el.classList.toggle("hit",hit);if(hit)hits++;
+  });
+  if(q&&hits===0){} // Search is scoped to the current page.
+}
+function renderTable(){
+  const r=reader;if(!r||r.type!=="sheet")return;
+  const q=r.search.toLowerCase();
+  let rows=r.rows.filter(row=>!q||row.some(v=>String(v).toLowerCase().includes(q)));
+  if(r.sortCol>=0){
+    const c=r.sortCol,dir=r.asc?1:-1;
+    rows=rows.slice().sort((a,b)=>{
+      const x=a[c]??"",y=b[c]??"";
+      return dir*(typeof x==="number"&&typeof y==="number"?x-y:
+        String(x).localeCompare(String(y),undefined,{numeric:true}));
+    });
+  }
+  const count=rows.length,limit=100;
+  r.offset=Math.min(r.offset,Math.max(0,Math.floor((count-1)/limit)*limit));
+  const pageRows=rows.slice(r.offset,r.offset+limit);
+  const vals=rows.map(row=>row[r.calcCol]).filter(v=>typeof v==="number"&&Number.isFinite(v));
+  const sum=vals.reduce((a,b)=>a+b,0);
+  const headers=r.headers;
+  $("readerBody").innerHTML=`
+    <div class="small muted">${count} matching rows · ${headers.length} columns</div>
+    <div class="calc">
+      <div><span class="small muted">Sum</span><strong>${num(sum)}</strong></div>
+      <div><span class="small muted">Average</span><strong>${vals.length?num(sum/vals.length):"—"}</strong></div>
+      <div><span class="small muted">Numeric cells</span><strong>${vals.length}</strong></div>
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <label class="small" for="calcCol">Calculate column</label>
+      <select id="calcCol">${headers.map((h,i)=>`<option value="${i}" ${i===r.calcCol?"selected":""}>${esc(h)}</option>`).join("")}</select>
+    </div>
+    <div class="tablewrap"><table class="data"><thead><tr>
+      <th>#</th>${headers.map((h,i)=>`<th><button data-col="${i}" style="border:0;background:transparent;min-height:28px;padding:0">
+      ${esc(h)} ${r.sortCol===i?(r.asc?"↑":"↓"):"↕"}</button></th>`).join("")}
+    </tr></thead><tbody>
+      ${pageRows.map((row,i)=>`<tr><td class="muted">${r.offset+i+1}</td>
+      ${headers.map((_,c)=>`<td class="${typeof row[c]==="number"?"num":""}">${esc(row[c]??"")}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>
+    <div class="row" style="margin-top:12px">
+      <button data-action="tableprev" ${r.offset===0?"disabled":""}>Previous</button>
+      <span class="small muted">${count?r.offset+1:0}–${Math.min(r.offset+limit,count)} of ${count}</span>
+      <button data-action="tablenext" ${r.offset+limit>=count?"disabled":""}>Next</button>
+    </div>`;
+  $("calcCol").onchange=e=>{r.calcCol=Number(e.target.value);renderTable()};
+}
+function action(a){
+  if(a==="pick"){$("fileInput").click();return}
+  const r=reader;if(!r)return;
+  if(a==="prev")r.page=Math.max(1,r.page-1);
+  if(a==="next")r.page=Math.min(r.total,r.page+1);
+  if(a==="plus")r.zoom=Math.min(3,r.zoom+.25);
+  if(a==="minus")r.zoom=Math.max(.5,r.zoom-.25);
+  if(a==="fit")r.zoom=1;
+  if(a==="tableprev"){r.offset=Math.max(0,r.offset-100);renderTable();return}
+  if(a==="tablenext"){r.offset+=100;renderTable();return}
+  if(a==="textplus"||a==="textminus"){
+    r.fontSize=Math.max(12,Math.min(32,(r.fontSize||16)+(a==="textplus"?2:-2)));
+    $("textPaper").style.fontSize=r.fontSize+"px";return;
+  }
+  renderReader();
 }
 document.addEventListener("click",e=>{
- const b=e.target.closest("button");if(!b)return;
- if(b.dataset.tab){tab=b.dataset.tab;freq="all";$("search").value="";render();}
- if(b.dataset.freq){freq=b.dataset.freq;render();}
- if(b.dataset.action)action(b.dataset.action,b.dataset.id);
- if(b.dataset.tool)tool(b.dataset.tool);
+  const el=e.target.closest("button");if(!el)return;
+  const d=el.dataset;
+  if(d.nav){go(d.nav);return}
+  if(d.action){action(d.action);return}
+  if(d.open){openDoc(d.open);return}
+  if(d.star){toggleStar(d.star);return}
+  if(d.delete){askDelete(d.delete);return}
+  if(d.filter){filter=d.filter;renderChips();renderFiles();return}
+  if(d.col!==undefined&&reader?.type==="sheet"){
+    const c=Number(d.col);
+    reader.asc=reader.sortCol===c?!reader.asc:true;
+    reader.sortCol=c;reader.offset=0;renderTable();
+  }
 });
-$("brandmark").innerHTML=icon("pulse");
-$("bellIcon").innerHTML=icon("bell");
-$("searchBox").insertAdjacentHTML("afterbegin",icon("search"));
-$("themeBtn").innerHTML=icon("moon");
-$("themeBtn").onclick=theme;
-$("addBtn").innerHTML=icon("plus")+" Add new";
-$("addBtn").onclick=()=>openEditor();
-$("fab").innerHTML=icon("plus");$("fab").onclick=()=>openEditor();
-$("closeEdit").innerHTML=icon("close");
-$("closeEdit").onclick=$("cancel").onclick=()=>$("editor").close();
-$("toolsBtn").onclick=()=>$("tools").showModal();
-$("closeTools").onclick=()=>$("tools").close();
-$("sideTools").innerHTML=toolButtons();$("toolList").innerHTML=toolButtons();
-$("category").onchange=fields;
-$("cadence").onchange=()=>{fields();if($("cadence").value==="challenge"&&!editing)setDuration(Number($("duration").value)||30);};
-$("duration").oninput=()=>setDuration(Number($("duration").value)||1);
-$("presets").innerHTML=[7,21,30,75,100].map(n=>`<button type="button" data-days="${n}">${n} days</button>`).join("");
-$("presets").onclick=e=>{const b=e.target.closest("[data-days]");if(b)setDuration(Number(b.dataset.days));};
-$("search").oninput=render;$("sort").onchange=render;
-$("testBtn").onclick=()=>toast("Test alert: in-app reminders are working.");
-function dateLabel(){
- $("dateLabel").textContent=new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-}
-try{if(localStorage.getItem(THEME)==="light")document.body.classList.add("light");}catch(e){}
-load();dateLabel();render();checkAlerts();
-setInterval(()=>{dateLabel();checkAlerts();render();},30000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){dateLabel();checkAlerts();render();}});
+$("quickUpload").onclick=()=> $("fileInput").click();
+$("themeBtn").onclick=()=>{
+  prefs.theme=prefs.theme==="dark"?"light":"dark";applyTheme();savePrefs();
+};
+$("collapse").onclick=()=>{
+  prefs.compact=!prefs.compact;applyTheme();savePrefs();
+};
+let resizeTimer;
+window.addEventListener("resize",()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(()=>{if(reader?.type==="pdf"&&reader.pdf)renderPDF()},180);
+});
+document.addEventListener("keydown",e=>{
+  if(page!=="reader"||!reader||!["pdf","ppt"].includes(reader.type))return;
+  if(["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName))return;
+  if(e.key==="ArrowRight"&&reader.page<reader.total)action("next");
+  if(e.key==="ArrowLeft"&&reader.page>1)action("prev");
+});
+applyTheme();renderPage();
 </script>
 </body>
 </html>
