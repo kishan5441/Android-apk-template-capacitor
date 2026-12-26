@@ -39,7 +39,9 @@ jobs:
         run: npx cap add android
 
       - name: Generate Android icons
-        run: npx capacitor-assets generate --android
+        run: |
+          npx capacitor-assets generate --android --assetPath assets
+          find android/app/src/main/res -iname '*launcher*' -type f
 
       - name: Sync web app
         run: npx cap sync android
